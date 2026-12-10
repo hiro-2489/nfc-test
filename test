@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web NFC 動作テスト</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 30px 16px; background: #f4f6f9; }
+    button { font-size: 20px; padding: 16px 32px; background: #1a73e8; color: #fff; border: none; border-radius: 12px; width: 100%; max-width: 320px; }
+    #log { margin-top: 24px; padding: 20px; background: #fff; border-radius: 12px; font-size: 18px; word-break: break-all; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .ok { color: #137333; font-weight: bold; }
+    .err { color: #c5221f; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>学生証 Web NFC テスト</h2>
+  <button id="btn" onclick="start()">スキャン開始</button>
+  <div id="log">ボタンを押してから学生証を背面にタッチしてください</div>
+
+  <script>
+    const log = document.getElementById('log');
+
+    async function start() {
+      if (!('NDEFReader' in window)) {
+        log.innerHTML = '<span class="err">エラー：Web NFC非対応のブラウザです（AndroidのChromeで開いてください）</span>';
+        return;
+      }
+      try {
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        document.getElementById('btn').style.display = 'none';
+        log.innerText = '待機中... 学生証をスマホ背面にタッチしてください';
+
+        ndef.onreading = (event) => {
+          const id = event.serialNumber || '（ID取得不可）';
+          log.innerHTML = `<span class="ok">読み取り成功！</span><br><br>取得ID：<br><strong>${id}</strong>`;
+        };
+
+        ndef.onreadingerror = () => {
+          log.innerHTML = '<span class="err">反応はありましたが、NDEF形式ではないため読み取れませんでした（FeliCa特有の制限）</span>';
+        };
+      } catch (e) {
+        log.innerHTML = `<span class="err">起動エラー：${e}</span>`;
+      }
+    }
+  </script>
+</body>
+</html>
